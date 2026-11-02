@@ -1,6 +1,6 @@
-// AI agent: Claude reads the user's mood + taste, picks titles,
+// AI agent: Gemini reads the user's mood + taste, picks titles,
 // then each pick is verified against the TMDB API (poster, year, rating).
-// Keys live in Netlify env vars: ANTHROPIC_API_KEY, TMDB_TOKEN.
+// Keys live in Netlify env vars: GEMINI_API_KEY, TMDB_TOKEN.
 
 const TMDB = "https://api.themoviedb.org/3";
 
@@ -37,22 +37,24 @@ Do not recommend: ${exclude.join("; ") || "nothing"}
 Recommend exactly 6 real, well-known titles that fit. Reply with ONLY a JSON array, no prose:
 [{"title": "...", "type": "movie" | "tv", "why": "one short sentence tied to their mood"}]`;
 
-  const ai = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": process.env.ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: process.env.CLAUDE_MODEL || "claude-sonnet-5-5",
-      max_tokens: 1000,
-      messages: [{ role: "user", content: prompt }],
-    }),
-  });
-  if (!ai.ok) return Response.json({ error: `Claude API ${ai.status}` }, { status: 502 });
+  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const ai = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: "application/json", temperature: 0.9 },
+      }),
+    }
+  );
+  if (!ai.ok) {
+    const detail = await ai.text();
+    return Response.json({ error: `Gemini API ${ai.status}: ${detail.slice(0, 200)}` }, { status: 502 });
+  }
 
-  const text = (await ai.json()).content?.[0]?.text || "[]";
+  const text = (await ai.json()).candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "[]";
   let picks;
   try {
     picks = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
