@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoodFlix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#0f0d0b;--panel:#1a1714;--line:#2c2723;--text:#f3ece2;--muted:#a59a8c;--accent:#e8a33d;--accent-ink:#1a1209;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
+  header{padding:40px 16px 24px;max-width:1100px;margin:auto}
+  h1{font:800 clamp(36px,7vw,64px)/1 Fraunces,serif;margin:0;letter-spacing:-.02em}
+  h1 span{color:var(--accent)}
+  .tag{color:var(--muted);margin:10px 0 0;max-width:560px}
+  main{max-width:1100px;margin:auto;padding:0 16px 60px}
+  .ask{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+  textarea{width:100%;min-height:70px;resize:vertical;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .chip,button,select{font:inherit;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);padding:7px 14px;cursor:pointer}
+  .chip:hover{border-color:var(--accent)}
+  select{background:var(--bg)}
+  .go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;margin-left:auto}
+  .go:disabled{opacity:.6;cursor:wait}
+  .tabs{display:flex;gap:6px;margin:28px 0 14px;border-bottom:1px solid var(--line)}
+  .tabs button{border:0;border-radius:0;padding:10px 12px;color:var(--muted);border-bottom:2px solid transparent}
+  .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  .card img,.noimg{width:100%;aspect-ratio:2/3;object-fit:cover;background:#26211c;display:block}
+  .noimg{display:grid;place-items:center;color:var(--muted);font-size:13px}
+  .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .t{font-weight:600;line-height:1.25}
+  .meta{color:var(--muted);font-size:12px}
+  .why{font-size:13px;color:#e9dccb;border-left:2px solid var(--accent);padding-left:8px}
+  .acts{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+  .acts button{padding:5px 10px;font-size:12px}
+  .acts .add{border-color:var(--accent);color:var(--accent)}
+  .watched{opacity:.55}
+  .prov{font-size:12px;color:var(--muted)}
+  .prov a{color:var(--accent)}
+  .msg{color:var(--muted);padding:30px 0;text-align:center}
+  .search{display:flex;gap:8px;margin-bottom:14px}
+  .search input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 14px;color:var(--text);font:inherit}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+  @media (max-width:520px){.go{margin-left:0;width:100%}.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mood<span>Flix</span></h1>
+  <p class="tag">Tell the AI agent how you feel. It picks movies and series for that mood, checks every pick against The Movie Database, and shows where to stream it.</p>
+</header>
+<main>
+  <section class="ask">
+    <textarea id="mood" placeholder="e.g. Rough week, I want something funny and light, nothing over 2 hours"></textarea>
+    <div class="row" id="chips">
+      <button class="chip">Need a good laugh</button>
+      <button class="chip">Mind-bending thriller</button>
+      <button class="chip">Cozy date night</button>
+      <button class="chip">Something to binge this weekend</button>
+      <button class="chip">Cry it out</button>
+    </div>
+    <div class="row">
+      <select id="format">
+        <option value="both">Movies & series</option>
+        <option value="movie">Movies only</option>
+        <option value="tv">Series only</option>
+      </select>
+      <button class="go" id="go">Recommend for my mood</button>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button data-tab="recs" class="on">For you</button>
+    <button data-tab="trending">Trending</button>
+    <button data-tab="search">Search</button>
+    <button data-tab="list">My watchlist <span id="count"></span></button>
+  </nav>
+
+  <div id="searchbar" class="search" hidden>
+    <input id="q" placeholder="Search any movie or series">
+    <button id="qgo">Search</button>
+  </div>
+  <div id="out" class="grid"></div>
+  <div id="msg" class="msg">Describe your mood above to get started.</div>
+</main>
+<footer>Data from The Movie Database (TMDB) API · Recommendations by Gemini · Watchlist on Supabase · This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+
+<script>
+const IMG = "https://image.tmdb.org/t/p/w342";
+const $ = (s) => document.querySelector(s);
+let db = null, watchlist = [], lastRecs = [], tab = "recs";
+
+let device;
+try { device = localStorage.getItem("mf_device") || crypto.randomUUID(); localStorage.setItem("mf_device", device); }
+catch { device = crypto.randomUUID(); }
+
+async function init() {
+  try {
+    const cfg = await (await fetch("/.netlify/functions/config")).json();
+    if (cfg.supabaseUrl && cfg.supabaseAnonKey) db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  } catch {}
+  await loadList();
+}
+
+async function loadList() {
+  if (!db) return;
+  const { data } = await db.from("watchlist").select("*").eq("device_id", device).order("created_at", { ascending: false });
+  watchlist = data || [];
+  $("#count").textContent = watchlist.length ? `(${watchlist.length})` : "";
+}
+
+const inList = (it) => watchlist.some((w) => w.tmdb_id === it.id && w.media_type === it.type);
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render(items, mode) {
+  $("#out").innerHTML = "";
+  $("#msg").textContent = items.length ? "" : (mode === "list" ? "Your watchlist is empty. Add something you like." : "Nothing found.");
+  items.forEach((it) => {
+    const el = document.createElement("article");
+    el.className = "card" + (it.watched ? " watched" : "");
+    el.innerHTML = `
+      ${it.poster ? `<img src="${IMG + it.poster}" alt="" loading="lazy">` : `<div class="noimg">No poster</div>`}
+      <div class="body">
+        <div class="t">${esc(it.title)}</div>
+        <div class="meta">${it.type === "tv" ? "Series" : "Movie"}${it.year ? " · " + esc(it.year) : ""}${it.rating ? " · ★ " + it.rating : ""}</div>
+        ${it.why ? `<div class="why">${esc(it.why)}</div>` : ""}
+        <div class="prov"></div>
+        <div class="acts"></div>
+      </div>`;
+    const acts = el.querySelector(".acts");
+    const btn = (label, fn, cls = "") => { const b = document.createElement("button"); b.textContent = label; b.className = cls; b.onclick = fn; acts.append(b); return b; };
+
+    btn("Where to watch", () => providers(it, el.querySelector(".prov")));
+    if (mode === "list") {
+      btn(it.watched ? "Unwatch" : "Watched ✓", async () => { await db.from("watchlist").update({ watched: !it.watched }).eq("id", it.dbId); await loadList(); show("list"); });
+      btn("Remove", async () => { await db.from("watchlist").delete().eq("id", it.dbId); await loadList(); show("list"); });
+    } else if (db) {
+      const b = btn(inList(it) ? "Saved" : "+ Watchlist", async () => {
+        if (inList(it)) return;
+        await db.from("watchlist").insert({ device_id: device, tmdb_id: it.id, media_type: it.type, title: it.title, year: it.year, poster: it.poster, why: it.why || null });
+        await loadList(); b.textContent = "Saved";
+      }, "add");
+    }
+    $("#out").append(el);
+  });
+}
+
+async function providers(it, box) {
+  box.textContent = "Checking…";
+  const r = await (await fetch(`/.netlify/functions/tmdb?action=providers&type=${it.type}&id=${it.id}`)).json();
+  box.innerHTML = r.stream?.length
+    ? `Stream on: ${r.stream.map((p) => esc(p.name)).join(", ")}${r.link ? ` · <a href="${r.link}" target="_blank" rel="noopener">details</a>` : ""}`
+    : "Not on a US subscription service right now.";
+}
+
+async function show(t) {
+  tab = t;
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === t));
+  $("#searchbar").hidden = t !== "search";
+  if (t === "recs") { render(lastRecs, "recs"); if (!lastRecs.length) $("#msg").textContent = "Describe your mood above to get started."; }
+  if (t === "list") render(watchlist.map((w) => ({ id: w.tmdb_id, type: w.media_type, title: w.title, year: w.year, poster: w.poster, why: w.why, watched: w.watched, dbId: w.id })), "list");
+  if (t === "search") { $("#out").innerHTML = ""; $("#msg").textContent = "Type a title above."; $("#q").focus(); }
+  if (t === "trending") {
+    $("#out").innerHTML = ""; $("#msg").textContent = "Loading trending titles…";
+    render(await (await fetch("/.netlify/functions/tmdb?action=trending")).json(), "trending");
+  }
+}
+
+async function recommend() {
+  const mood = $("#mood").value.trim();
+  if (!mood) { $("#mood").focus(); return; }
+  const go = $("#go"); go.disabled = true; go.textContent = "Thinking…";
+  show("recs"); $("#out").innerHTML = ""; $("#msg").textContent = "The agent is picking titles and checking them on TMDB…";
+  try {
+    const res = await fetch("/.netlify/functions/recommend", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mood, format: $("#format").value, liked: watchlist.map((w) => w.title).slice(0, 15), exclude: lastRecs.map((r) => r.title) }),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    lastRecs = data; render(lastRecs, "recs");
+  } catch (e) { $("#msg").textContent = "Something went wrong: " + e.message; }
+  go.disabled = false; go.textContent = "Recommend for my mood";
+}
+
+async function search() {
+  const q = $("#q").value.trim(); if (!q) return;
+  $("#msg").textContent = "Searching…";
+  render(await (await fetch("/.netlify/functions/tmdb?action=search&query=" + encodeURIComponent(q))).json(), "search");
+}
+
+$("#go").onclick = recommend;
+$("#qgo").onclick = search;
+$("#q").onkeydown = (e) => e.key === "Enter" && search();
+$("#chips").onclick = (e) => { if (e.target.matches(".chip")) { $("#mood").value = e.target.textContent; recommend(); } };
+document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
+init();
+</script>
+</body>
+</html>

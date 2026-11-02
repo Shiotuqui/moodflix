@@ -2,7 +2,7 @@
 
 AI agent that recommends movies and TV series for your mood.
 
-- **Claude API** reads the mood and picks titles (agent).
+- **Google Gemini API** (free tier) reads the mood and picks titles (agent).
 - **TMDB API** grounds every pick in real data: poster, year, rating, and where to stream it. Also powers Trending and Search.
 - **Supabase** stores each visitor's watchlist (add, mark watched, remove); the watchlist feeds back into the agent as a taste signal.
 - **Netlify Functions** call the APIs server-side so no secret key ever reaches the browser.
@@ -18,10 +18,10 @@ AI agent that recommends movies and TV series for your mood.
 | Variable | Value |
 |---|---|
 | `TMDB_TOKEN` | TMDB API Read Access Token |
-| `ANTHROPIC_API_KEY` | Claude API key |
+| `GEMINI_API_KEY` | Free key from aistudio.google.com → Get API key |
 | `SUPABASE_URL` | Supabase project URL |
 | `SUPABASE_ANON_KEY` | Supabase anon public key |
-| `CLAUDE_MODEL` *(optional)* | defaults to `claude-sonnet-5-5` |
+| `GEMINI_MODEL` *(optional)* | defaults to `gemini-flash-latest` |
 
 5. Deploys → Trigger deploy. Submit the site URL.
 
