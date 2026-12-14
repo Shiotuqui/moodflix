@@ -14,7 +14,7 @@ https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/m
 
 ## Brains
 - If `ANTHROPIC_API_KEY` is set: opus → `claude-opus-5-5`, sonnet → `claude-sonnet-5-5`, haiku → `claude-haiku-5-5`.
-- Otherwise every agent runs on Gemini (`GEMINI_MODEL`, default `gemini-flash-latest`) so the console still works
+- Otherwise every agent runs on Gemini (`GEMINI_MODEL`, default `gemini-flash-lite-latest`) so the console still works
   for free. The page shows which brain answered.
 
 ## Security rules (from the security engineer, in order)

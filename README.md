@@ -32,7 +32,7 @@ the app, on the **Agents** page.
 | `GEMINI_API_KEY` | yes · secret | aistudio.google.com → Get API key |
 | `SUPABASE_URL` | yes | Supabase project URL |
 | `SUPABASE_ANON_KEY` | yes | Supabase anon public key |
-| `GEMINI_MODEL` | no | defaults to `gemini-flash-latest` |
+| `GEMINI_MODEL` | no | defaults to `gemini-flash-lite-latest` |
 | `GITHUB_TOKEN` | no · secret | fine-grained token, only this repo, Contents read/write — turns on **Approve** |
 | `GITHUB_REPO` / `GITHUB_BRANCH` | no | default `Shiotuqui/moodflix` / `main` |
 | `ANTHROPIC_API_KEY` | no · secret | gives agents their Claude brains (opus/sonnet/haiku); otherwise Gemini |

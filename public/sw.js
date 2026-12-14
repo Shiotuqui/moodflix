@@ -1,5 +1,5 @@
 // MoodFlix service worker (Nico). Bump CACHE whenever a precached file changes.
-const CACHE = "moodflix-v2";
+const CACHE = "moodflix-v3";
 const SHELL = ["/", "/index.html", "/agents.html", "/offline.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

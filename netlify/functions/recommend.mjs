@@ -37,18 +37,26 @@ Do not recommend: ${exclude.join("; ") || "nothing"}
 Recommend exactly 6 real, well-known titles that fit. Reply with ONLY a JSON array, no prose:
 [{"title": "...", "type": "movie" | "tv", "why": "one short sentence tied to their mood"}]`;
 
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
-  const ai = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
+  // Flash-Lite thinks minimally by default → answers in a few seconds, well inside the function time limit.
+  // (gemini-flash-latest now points to a thinking model that can be too slow for a synchronous function.)
+  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+  const call = (m) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: "POST",
       headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
       body: JSON.stringify({
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.9 },
       }),
-    }
-  );
+      signal: AbortSignal.timeout(20000),
+    });
+  let ai;
+  try {
+    ai = await call(model);
+    if (ai.status === 404 && model !== "gemini-flash-latest") ai = await call("gemini-flash-latest");
+  } catch {
+    return Response.json({ error: "The AI took too long to answer. Please try again." }, { status: 504 });
+  }
   if (!ai.ok) {
     const detail = await ai.text();
     return Response.json({ error: `Gemini API ${ai.status}: ${detail.slice(0, 200)}` }, { status: 502 });

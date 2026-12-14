@@ -200,7 +200,7 @@ async function recommend() {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ mood, format: $("#format").value, liked: watchlist.map((w) => w.title).slice(0, 15), exclude: lastRecs.map((r) => r.title) }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({ error: res.status === 504 || res.status === 502 ? "The AI took too long to answer. Please try again." : `Server error ${res.status}` }));
     if (data.error) throw new Error(data.error);
     lastRecs = data; render(lastRecs, "recs");
   } catch (e) { $("#msg").textContent = "Something went wrong: " + e.message; }

@@ -17,7 +17,7 @@ Source: https://ai.google.dev/gemini-api/docs · https://ai.google.dev/api/gener
 Answer text: `candidates[0].content.parts[*].text`.
 
 ## Model
-`gemini-flash-latest` (alias that follows the current Flash model) — fast and free-tier friendly. Override with
+`gemini-flash-lite-latest` (alias for the current Flash-Lite model): minimal thinking by default, so it answers in seconds. `gemini-flash-latest` now thinks by default and timed out the function. Override with
 `GEMINI_MODEL`.
 
 ## Prompt design decisions

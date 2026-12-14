@@ -23,6 +23,6 @@ Rule: **opus** where a mistake is expensive (planning, architecture, security, t
 ## How the models map inside the live app (Agents page)
 | `model:` | With `ANTHROPIC_API_KEY` | Without it (free) |
 |---|---|---|
-| opus | `claude-opus-5-5` | Gemini (`GEMINI_MODEL`, default `gemini-flash-latest`) |
+| opus | `claude-opus-5-5` | Gemini (`GEMINI_MODEL`, default `gemini-flash-lite-latest`) |
 | sonnet | `claude-sonnet-5-5` | Gemini |
 | haiku | `claude-haiku-5-5` | Gemini |

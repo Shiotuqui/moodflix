@@ -20,7 +20,7 @@ export async function think({ model, system, messages, json = false }) {
   }
 
   if (!process.env.GEMINI_API_KEY) throw new Error("No AI key configured (GEMINI_API_KEY or ANTHROPIC_API_KEY)");
-  const gm = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const gm = process.env.GEMINI_MODEL || "gemini-flash-lite-latest"; // fast: minimal thinking by default
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
