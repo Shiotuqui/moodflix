@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f0d0b">
+<title>MoodFlix · The agent team</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#0f0d0b;--panel:#1a1714;--line:#2c2723;--text:#f3ece2;--muted:#a59a8c;--accent:#e8a33d;--accent-ink:#1a1209;--ok:#6fcf97;--bad:#ef8a7a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,system-ui,sans-serif}
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .topbar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--panel) 72%,transparent);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--line)}
+  @media (prefers-reduced-transparency:reduce){.topbar{background:var(--panel);backdrop-filter:none}}
+  .topbar .in{max-width:1100px;margin:auto;padding:10px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .brand{font:800 22px Fraunces,serif;text-decoration:none;color:var(--text)}.brand span{color:var(--accent)}
+  .topbar nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .topbar nav a{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:999px;min-height:40px;display:inline-flex;align-items:center}
+  .topbar nav a:hover,.topbar nav a[aria-current]{color:var(--text);background:var(--line)}
+  main{max-width:1100px;margin:auto;padding:0 16px 60px}
+  h1{font:800 clamp(32px,6vw,54px)/1.05 Fraunces,serif;margin:36px 0 10px;letter-spacing:-.02em}h1 span{color:var(--accent)}
+  h2{font:700 clamp(24px,3.4vw,32px)/1.15 Fraunces,serif;margin:48px 0 8px}
+  .lede{color:var(--muted);max-width:44em;margin:0}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0;padding:0;list-style:none}
+  .stats li{border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px}
+  .stats b{color:var(--accent)}
+  .team{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:18px}
+  .agent{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+  .agent:hover{border-color:#4a4038}.agent[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .agent .top{display:flex;align-items:center;gap:10px}
+  .av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 18px Fraunces,serif;background:var(--line);color:var(--accent);flex:none}
+  .agent .nm{font-weight:600}.agent .id{font-size:12px;color:var(--muted)}
+  .badge{margin-left:auto;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:6px;padding:2px 7px;border:1px solid var(--line)}
+  .badge.opus{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .badge.haiku{color:var(--muted)}
+  .agent .ds{font-size:13px;color:#d9cdbd}
+  .agent .pers{font-size:12.5px;color:var(--muted);font-style:italic}
+  .agent .kn{font-size:12px;color:var(--muted)}
+  .pieces{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+  .piece{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.piece b{display:block;color:var(--accent);margin-bottom:2px}.piece p{margin:0;font-size:13.5px;color:#d9cdbd}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0;font-size:14px}
+  .flow span{border:1px solid var(--line);border-radius:999px;padding:6px 12px}.flow i{color:var(--muted);font-style:normal}
+  .console{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .auth form{display:flex;gap:8px;flex-wrap:wrap}
+  input[type=email],input[type=password],textarea{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  input[type=email],input[type=password]{flex:1 1 200px}
+  button.b{font:inherit;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);padding:9px 16px;cursor:pointer;min-height:44px}
+  button.b.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  button.b:disabled{opacity:.55;cursor:not-allowed}
+  .note{color:var(--muted);font-size:13.5px;margin:8px 0 0}
+  .err{color:var(--bad)}.ok{color:var(--ok)}
+  .chathead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .log{display:flex;flex-direction:column;gap:10px;max-height:460px;overflow:auto;padding:4px 2px;margin-bottom:10px}
+  .msg{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;font-size:14.5px}
+  .msg.me{align-self:flex-end;background:#2c241b;border:1px solid #4a3a26}
+  .msg.ag{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+  .msg .who{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .composer{display:grid;gap:8px;position:sticky;bottom:0;background:color-mix(in srgb,var(--panel) 80%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding-top:8px}
+  .composer textarea{width:100%;min-height:64px;resize:vertical}
+  .composer .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .composer label{font-size:13.5px;color:var(--muted);display:flex;gap:6px;align-items:center;min-height:44px}
+  .composer .send{margin-left:auto}
+  .diff{border:1px solid var(--accent);border-radius:12px;padding:12px;margin-top:6px;background:var(--bg)}
+  .diff h4{margin:0 0 6px}.diff .path{font-size:12.5px;color:var(--muted);margin:10px 0 4px;font-family:ui-monospace,monospace}
+  .diff pre{margin:0;padding:8px 10px;border-radius:8px;overflow:auto;font:12.5px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+  .diff .del{background:#3a1d1a;color:#ffc9bf}.diff .add{background:#17301f;color:#c7f2d3;margin-top:4px}
+  .diff .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  ul.res{columns:2;column-gap:28px;padding-left:18px}ul.res li{margin:5px 0;break-inside:avoid}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 16px}
+  @media (max-width:640px){ul.res{columns:1}.msg{max-width:100%}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="brand" href="/">Mood<span>Flix</span></a>
+  <nav aria-label="Main">
+    <a href="/">Recommend</a>
+    <a href="/agents.html" aria-current="page">Agents</a>
+    <a href="#how">How it works</a>
+    <a href="#resources">Resources</a>
+  </nav>
+</div></header>
+
+<main>
+  <h1>The <span>agent team</span> behind MoodFlix</h1>
+  <p class="lede">MoodFlix was designed, built and tested by a team of AI experts, each one a Claude Code subagent with its own skills, its own knowledge folder and its own brain. They still live inside the app: the owner can talk to any of them here, and approve the changes they propose.</p>
+  <ul class="stats" id="stats"></ul>
+
+  <h2 id="team">Meet the team</h2>
+  <p class="lede">Pick an agent to chat with it below.</p>
+  <div class="team" id="teamGrid" role="list"></div>
+
+  <h2 id="console">Talk to an agent</h2>
+  <div class="console">
+    <div class="box auth" id="authBox" aria-live="polite"></div>
+    <div class="box" id="chatBox" hidden>
+      <div class="chathead" id="chatHead"></div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <div class="composer">
+        <textarea id="ask" maxlength="2000" placeholder="Ask your agent something, e.g. “Sable, how would you make the watchlist feel more cinematic?”"></textarea>
+        <div class="row">
+          <label><input type="checkbox" id="propose"> Propose a code change (you review before anything changes)</label>
+          <button class="b pri send" id="send">Send</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 id="how">How it works</h2>
+  <p class="lede">The technique: instead of one AI doing everything, a small company of AI experts lives in the GitHub repository, led by one orchestrator.</p>
+  <div class="pieces">
+    <div class="piece"><b>Agents</b><p>One Markdown file each in <code>.claude/agents/</code>: who the expert is, its tools and its rules.</p></div>
+    <div class="piece"><b>Skills</b><p>Shared playbooks in <code>.claude/skills/</code>: how we call TMDB, how we stay secure, how we test.</p></div>
+    <div class="piece"><b>Knowledge</b><p><code>knowledge/&lt;agent&gt;/</code>: notes from the official docs with sources, plus worked examples that were run.</p></div>
+    <div class="piece"><b>Brains</b><p>opus for hard, costly decisions; sonnet for everyday engineering and design; haiku for small jobs.</p></div>
+    <div class="piece"><b>Orchestrator</b><p>Kai plans the work in waves, runs ready experts in parallel and has them review each other.</p></div>
+    <div class="piece"><b>Live console</b><p>This page. Agents answer from their own instructions and knowledge; changes need your Approve.</p></div>
+  </div>
+  <div class="flow" aria-label="Build process">
+    <span>Research the docs</span><i>→</i><span>Decide the roles</span><i>→</i><span>Agents + skills</span><i>→</i><span>Knowledge folders</span><i>→</i><span>Brains + personalities</span><i>→</i><span>Interview the experts</span><i>→</i><span>Orchestrator builds</span><i>→</i><span>Deploy on Netlify</span>
+  </div>
+  <p class="lede">Inside the app, a mood request goes: your words → <b>Gemini</b> picks six titles with a reason each → every pick is <b>verified on TMDB</b> (unknown titles are dropped) → posters, ratings and where to stream → your <b>Supabase</b> watchlist feeds the next pick.</p>
+
+  <h2 id="resources">Resources</h2>
+  <ul class="res">
+    <li><a href="https://github.com/Shiotuqui/moodflix" target="_blank" rel="noopener">MoodFlix source on GitHub</a> (agents, skills, knowledge, docs)</li>
+    <li><a href="https://github.com/Shiotuqui/moodflix/tree/main/docs" target="_blank" rel="noopener">Research and decisions (docs/)</a></li>
+    <li><a href="https://claude.ai/artifact/LfL5jrYCVci8WDbLwCWhWX" target="_blank" rel="noopener">Guide: Build any app with your own AI agent team</a></li>
+    <li><a href="https://mcp-api.netlify.app/" target="_blank" rel="noopener">Vibe Coding API Directory</a></li>
+    <li><a href="https://developer.themoviedb.org/docs" target="_blank" rel="noopener">TMDB API docs</a></li>
+    <li><a href="https://ai.google.dev/gemini-api/docs" target="_blank" rel="noopener">Gemini API docs</a></li>
+    <li><a href="https://docs.claude.com/en/api/overview" target="_blank" rel="noopener">Claude API docs</a></li>
+    <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code subagents</a> · <a href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener">skills</a></li>
+    <li><a href="https://supabase.com/docs/guides/auth" target="_blank" rel="noopener">Supabase Auth</a></li>
+    <li><a href="https://docs.netlify.com/" target="_blank" rel="noopener">Netlify docs</a></li>
+    <li><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps" target="_blank" rel="noopener">MDN Progressive Web Apps</a></li>
+  </ul>
+</main>
+<footer>MoodFlix · ISM 6427C final project · Data from The Movie Database (TMDB) API; streaming data by JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let team = [], current = null, db = null, session = null, role = null, history = {};
+
+async function loadTeam() {
+  const data = await (await fetch("/agents.json")).json();
+  team = data.agents;
+  const k = team.reduce((n, a) => n + a.knowledgeFiles.length, 0);
+  const by = (m) => team.filter((a) => a.model === m).length;
+  $("#stats").innerHTML = `<li><b>${team.length}</b> agents</li><li><b>${data.skills.length}</b> shared skills</li><li><b>${k}</b> knowledge files</li><li><b>${by("opus")}</b> opus · <b>${by("sonnet")}</b> sonnet · <b>${by("haiku")}</b> haiku</li>`;
+  $("#teamGrid").innerHTML = team.map((a) => `
+    <button class="agent" role="listitem" aria-pressed="false" data-id="${esc(a.id)}">
+      <span class="top"><span class="av" aria-hidden="true">${esc(a.persona[0])}</span>
+        <span><span class="nm">${esc(a.persona)}</span><br><span class="id">${esc(a.id)}</span></span>
+        <span class="badge ${esc(a.model)}">${esc(a.model)}</span></span>
+      <span class="ds">${esc(a.description)}</span>
+      <span class="pers">${esc(a.personality)}</span>
+      <span class="kn">Skills: ${a.skills.map(esc).join(", ")} · ${a.knowledgeFiles.length} knowledge files</span>
+    </button>`).join("");
+  document.querySelectorAll(".agent").forEach((b) => (b.onclick = () => { pick(b.dataset.id); $("#console").scrollIntoView({ behavior: "smooth" }); }));
+  pick("orchestrator");
+}
+
+function pick(id) {
+  current = team.find((a) => a.id === id) || team[0];
+  document.querySelectorAll(".agent").forEach((b) => b.setAttribute("aria-pressed", b.dataset.id === current.id));
+  $("#chatHead").innerHTML = `<span class="av" aria-hidden="true">${esc(current.persona[0])}</span><div><b>Chat with ${esc(current.persona)}</b><br><span class="note" style="margin:0">${esc(current.id)} · brain: ${esc(current.model)}</span></div>`;
+  renderLog();
+}
+
+function renderLog() {
+  const h = history[current.id] || [];
+  $("#log").innerHTML = h.length ? "" : `<p class="note">Say hi to ${esc(current.persona)}. ${esc(current.personality)}</p>`;
+  h.forEach((m) => addBubble(m));
+}
+
+function addBubble(m) {
+  const d = document.createElement("div");
+  d.className = "msg " + (m.role === "user" ? "me" : "ag");
+  d.innerHTML = `<span class="who">${m.role === "user" ? "You" : esc(current.persona) + (m.brain ? " · " + esc(m.brain) : "")}</span>${esc(m.content)}`;
+  $("#log").append(d);
+  if (m.proposal) $("#log").append(diffCard(m.proposal));
+  if (m.proposalError) { const p = document.createElement("p"); p.className = "note err"; p.textContent = "Proposal rejected by the safety checks: " + m.proposalError; $("#log").append(p); }
+  $("#log").scrollTop = $("#log").scrollHeight;
+  return d;
+}
+
+function diffCard(p) {
+  const card = document.createElement("div");
+  card.className = "diff";
+  card.innerHTML = `<h4>Proposed change: ${esc(p.summary)}</h4>` + p.edits.map((e) =>
+    `<div class="path">${esc(e.path)}</div><pre class="del">- ${esc(e.find)}</pre><pre class="add">+ ${esc(e.replace)}</pre>`).join("") +
+    `<div class="acts"><button class="b pri">Approve and commit</button><button class="b">Discard</button></div><p class="note" aria-live="polite"></p>`;
+  const [ok, no] = card.querySelectorAll("button");
+  const note = card.querySelector(".note");
+  no.onclick = () => { ok.disabled = no.disabled = true; note.textContent = "Discarded. Nothing was changed."; };
+  ok.onclick = async () => {
+    ok.disabled = no.disabled = true; note.textContent = "Committing to GitHub…";
+    try {
+      const r = await api("agent-commit", p);
+      note.innerHTML = `<span class="ok">Committed.</span> Netlify is redeploying — refresh in about a minute. ` + r.commits.map((c) => c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.path)}</a>` : esc(c.path)).join(" · ");
+    } catch (e) { note.innerHTML = `<span class="err">${esc(e.message)}</span>`; ok.disabled = no.disabled = false; }
+  };
+  return card;
+}
+
+async function api(name, body) {
+  const r = await fetch(`/.netlify/functions/${name}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", Authorization: `Bearer ${session?.access_token || ""}` },
+    body: JSON.stringify(body),
+  });
+  const d = await r.json().catch(() => ({ error: `Server error ${r.status}` }));
+  if (!r.ok || d.error) throw new Error(d.error || `Server error ${r.status}`);
+  return d;
+}
+
+async function send() {
+  const text = $("#ask").value.trim();
+  if (!text || !current) return;
+  const h = (history[current.id] ||= []);
+  const mine = { role: "user", content: text };
+  if (!h.length) $("#log").innerHTML = "";
+  h.push(mine); addBubble(mine); $("#ask").value = "";
+  const btn = $("#send"); btn.disabled = true; btn.textContent = `${current.persona} is thinking…`;
+  try {
+    const d = await api("agent-chat", { agentId: current.id, message: text, mode: $("#propose").checked ? "propose" : "chat",
+      history: h.slice(0, -1).map(({ role, content }) => ({ role, content })) });
+    const m = { role: "assistant", content: d.reply || "(no answer)", brain: d.brain, proposal: d.proposal, proposalError: d.proposalError };
+    h.push(m); addBubble(m);
+  } catch (e) {
+    const p = document.createElement("p"); p.className = "note err"; p.textContent = e.message; $("#log").append(p);
+  }
+  btn.disabled = false; btn.textContent = "Send";
+}
+
+async function loadRole() {
+  role = null;
+  if (!session) return;
+  const { data } = await db.from("profiles").select("role").eq("id", session.user.id).maybeSingle();
+  role = data?.role || "user";
+}
+
+function renderAuth(msg = "") {
+  const box = $("#authBox");
+  $("#chatBox").hidden = !(session && role === "super_admin");
+  if (!db) { box.innerHTML = `<p class="note">Login is not configured on this deployment, so the chat is off. You can still browse the team above.</p>`; return; }
+  if (!session) {
+    box.innerHTML = `<b>Sign in to chat with the team</b><p class="note">Only the project owner (super admin) can talk to the agents or approve changes. Visitors can browse the team and use MoodFlix without an account.</p>
+      <form id="lf" style="margin-top:10px"><input type="email" id="em" placeholder="Email" autocomplete="email" required aria-label="Email"><input type="password" id="pw" placeholder="Password" autocomplete="current-password" required minlength="6" aria-label="Password">
+      <button class="b pri" type="submit">Sign in</button><button class="b" type="button" id="su">Create account</button><button class="b" type="button" id="fp">Forgot password</button></form>
+      <p class="note ${msg.startsWith("!") ? "err" : ""}">${esc(msg.replace(/^!/, ""))}</p>`;
+    $("#lf").onsubmit = async (e) => { e.preventDefault(); const { error } = await db.auth.signInWithPassword({ email: $("#em").value, password: $("#pw").value }); if (error) renderAuth("!" + error.message); };
+    $("#su").onclick = async () => { if (!$("#lf").reportValidity()) return; const { error } = await db.auth.signUp({ email: $("#em").value, password: $("#pw").value, options: { emailRedirectTo: location.origin + "/agents.html" } }); renderAuth(error ? "!" + error.message : "Check your email to confirm your account, then sign in."); };
+    $("#fp").onclick = async () => { if (!$("#em").value) return renderAuth("!Type your email first."); const { error } = await db.auth.resetPasswordForEmail($("#em").value, { redirectTo: location.origin + "/agents.html" }); renderAuth(error ? "!" + error.message : "Password reset email sent."); };
+    return;
+  }
+  const admin = role === "super_admin";
+  box.innerHTML = `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Signed in as <b>${esc(session.user.email)}</b> · role: <b class="${admin ? "ok" : ""}">${esc(role)}</b></span><button class="b" id="so" style="margin-left:auto">Sign out</button></div>
+    ${admin ? "" : `<p class="note err">You're signed in, but only the super admin can use the agents.</p>`}`;
+  $("#so").onclick = () => db.auth.signOut();
+}
+
+async function initAuth() {
+  try {
+    const cfg = await (await fetch("/.netlify/functions/config")).json();
+    if (cfg.supabaseUrl && cfg.supabaseAnonKey) db = supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  } catch {}
+  if (!db) return renderAuth();
+  ({ data: { session } } = await db.auth.getSession());
+  await loadRole(); renderAuth();
+  // supabase-js: don't await other Supabase calls inside this callback (can deadlock) → defer.
+  db.auth.onAuthStateChange((_e, s) => { session = s; setTimeout(async () => { await loadRole(); renderAuth(); }, 0); });
+}
+
+$("#send").onclick = send;
+$("#ask").onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); };
+loadTeam().then(initAuth);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>

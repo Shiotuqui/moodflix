@@ -1,0 +1,15 @@
+{
+  "name": "MoodFlix — what to watch for your mood",
+  "short_name": "MoodFlix",
+  "description": "Tell the AI how you feel. Get movies and series that fit, verified on TMDB, with where to stream them.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f0d0b",
+  "theme_color": "#0f0d0b",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

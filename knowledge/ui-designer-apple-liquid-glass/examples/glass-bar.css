@@ -1,0 +1,11 @@
+/* Worked example: the glass header used on the Agents page */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, #1a1714 72%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid #2c2723;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .topbar { background: #1a1714; backdrop-filter: none; }
+}

@@ -1,0 +1,13 @@
+# Worked example: the MoodFlix netlify.toml
+[build]
+  command = "node scripts/build-agents.mjs"
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

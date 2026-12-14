@@ -4,12 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MoodFlix</title>
+<meta name="description" content="Tell the AI how you feel. Get movies and series that fit, verified on TMDB, with where to stream them.">
+<meta name="theme-color" content="#0f0d0b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MoodFlix">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{--bg:#0f0d0b;--panel:#1a1714;--line:#2c2723;--text:#f3ece2;--muted:#a59a8c;--accent:#e8a33d;--accent-ink:#1a1209;}
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}
   header{padding:40px 16px 24px;max-width:1100px;margin:auto}
   h1{font:800 clamp(36px,7vw,64px)/1 Fraunces,serif;margin:0;letter-spacing:-.02em}
@@ -45,10 +55,19 @@
   .search{display:flex;gap:8px;margin-bottom:14px}
   .search input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 14px;color:var(--text);font:inherit}
   footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+  footer a{color:var(--accent)}
+  .topnav{display:flex;justify-content:flex-end;gap:6px;max-width:1100px;margin:auto;padding:12px 16px 0}
+  .topnav a{color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:14px}
+  .topnav a:hover{color:var(--text);border-color:var(--accent)}
+  .topnav a.team{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);font-weight:600}
   @media (max-width:520px){.go{margin-left:0;width:100%}.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
 </style>
 </head>
 <body>
+<nav class="topnav" aria-label="Main">
+  <a href="/agents.html#how">How it works</a>
+  <a class="team" href="/agents.html">Meet the AI agent team</a>
+</nav>
 <header>
   <h1>Mood<span>Flix</span></h1>
   <p class="tag">Tell the AI agent how you feel. It picks movies and series for that mood, checks every pick against The Movie Database, and shows where to stream it.</p>
@@ -87,7 +106,7 @@
   <div id="out" class="grid"></div>
   <div id="msg" class="msg">Describe your mood above to get started.</div>
 </main>
-<footer>Data from The Movie Database (TMDB) API · Recommendations by Claude · Watchlist on Supabase · This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+<footer>Data from The Movie Database (TMDB) API; streaming data by JustWatch · Recommendations by Gemini · Watchlist on Supabase · Built by an <a href="/agents.html">AI agent team</a> · <a href="/agents.html#resources">Resources</a><br>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
 
 <script>
 const IMG = "https://image.tmdb.org/t/p/w342";
@@ -200,6 +219,7 @@ $("#q").onkeydown = (e) => e.key === "Enter" && search();
 $("#chips").onclick = (e) => { if (e.target.matches(".chip")) { $("#mood").value = e.target.textContent; recommend(); } };
 document.querySelectorAll(".tabs button").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
 init();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
 </html>

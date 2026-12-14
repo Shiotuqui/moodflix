@@ -1,0 +1,11 @@
+{
+  "name": "moodflix",
+  "private": true,
+  "type": "module",
+  "description": "MoodFlix: movie and series picks for your mood, built by an AI agent team",
+  "scripts": {
+    "build": "node scripts/build-agents.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}
