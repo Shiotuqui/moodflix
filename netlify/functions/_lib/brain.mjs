@@ -35,30 +35,47 @@ async function thinkClaude({ model, system, messages }) {
 async function thinkGemini({ model, system, messages, json = false }) {
   if (!process.env.GEMINI_API_KEY) throw new Error("No AI key configured (GEMINI_API_KEY or ANTHROPIC_API_KEY)");
   const gm = process.env.GEMINI_MODEL || "gemini-flash-lite-latest"; // fast: minimal thinking by default
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { temperature: 0.5, ...(json ? { responseMimeType: "application/json" } : {}) },
+  return geminiWithFallback({
+    preferred: gm,
+    label: `stands in for ${model}`,
+    payload: {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      generationConfig: { temperature: 0.5, ...(json ? { responseMimeType: "application/json" } : {}) },
+    },
   });
-  // Overloaded (503), rate-limited (429) or missing (404) model → try the next one.
-  const models = [...new Set([gm, "gemini-flash-lite-latest", "gemini-flash-latest"])];
-  let last = "";
-  for (const m of models) {
+}
+
+// Tries fast models first. Overloaded (503), rate-limited (429), missing (404) or slow → next one.
+// The last resort (gemini-flash-latest) is told to think little so it answers in time.
+export async function geminiWithFallback({ preferred, payload, label = "" }) {
+  const plan = [
+    { m: preferred, cfg: null, t: 12000 },
+    { m: "gemini-3.5-flash-lite", cfg: null, t: 12000 },
+    { m: "gemini-3.1-flash-lite", cfg: null, t: 12000 },
+    { m: "gemini-flash-latest", cfg: { thinkingConfig: { thinkingLevel: "low" } }, t: 20000 },
+  ].filter((p, i, a) => a.findIndex((q) => q.m === p.m) === i);
+  const tried = [];
+  for (const p of plan) {
+    const gen = { ...payload.generationConfig, ...(p.cfg || {}) };
     let r;
     try {
-      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${p.m}:generateContent`, {
         method: "POST",
         headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
-        body,
-        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({ ...payload, generationConfig: gen }),
+        signal: AbortSignal.timeout(p.t),
       });
-    } catch { last = `${m} timed out`; continue; }
+    } catch { tried.push(`${p.m}: timeout`); continue; }
     if (r.ok) {
       const d = await r.json();
-      return { text: d.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "", brain: `${m} (Gemini, stands in for ${model})` };
+      return { text: d.candidates?.[0]?.content?.parts?.map((x) => x.text).join("") || "", brain: `${p.m} (Gemini${label ? ", " + label : ""})` };
     }
-    last = `${r.status}`;
-    if (![404, 429, 500, 503].includes(r.status)) throw new Error(`Gemini API ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    tried.push(`${p.m}: ${r.status}`);
+    if (r.status === 400 || r.status === 403) {
+      const t = await r.text();
+      if (/api key|permission|PERMISSION_DENIED|API_KEY/i.test(t)) throw new Error(`Gemini API ${r.status}: ${t.slice(0, 200)}`);
+    }
   }
-  throw new Error(`Gemini is busy right now (${last}). Please try again in a minute.`);
+  throw new Error(`Gemini is busy right now (${tried.join(", ")}). Please try again in a minute.`);
 }

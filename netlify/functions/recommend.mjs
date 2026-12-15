@@ -2,6 +2,8 @@
 // then each pick is verified against the TMDB API (poster, year, rating).
 // Keys live in Netlify env vars: GEMINI_API_KEY, TMDB_TOKEN.
 
+import { geminiWithFallback } from "./_lib/brain.mjs";
+
 const TMDB = "https://api.themoviedb.org/3";
 
 async function findOnTmdb(title, type) {
@@ -40,30 +42,19 @@ Recommend exactly 6 real, well-known titles that fit. Reply with ONLY a JSON arr
   // Flash-Lite thinks minimally by default → answers in a few seconds, well inside the function time limit.
   // (gemini-flash-latest now points to a thinking model that can be too slow for a synchronous function.)
   const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
-  const call = (m) =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-      method: "POST",
-      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "content-type": "application/json" },
-      body: JSON.stringify({
+  let text;
+  try {
+    ({ text } = await geminiWithFallback({
+      preferred: model,
+      payload: {
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.9 },
-      }),
-      signal: AbortSignal.timeout(20000),
-    });
-  let ai;
-  try {
-    ai = await call(model);
-    // Missing, rate-limited or overloaded model → try the other Flash model once.
-    if ([404, 429, 500, 503].includes(ai.status) && model !== "gemini-flash-latest") ai = await call("gemini-flash-latest");
-  } catch {
-    return Response.json({ error: "The AI took too long to answer. Please try again." }, { status: 504 });
+      },
+    }));
+  } catch (e) {
+    return Response.json({ error: e.message }, { status: 503 });
   }
-  if (!ai.ok) {
-    const detail = await ai.text();
-    return Response.json({ error: `Gemini API ${ai.status}: ${detail.slice(0, 200)}` }, { status: 502 });
-  }
-
-  const text = (await ai.json()).candidates?.[0]?.content?.parts?.map((p) => p.text).join("") || "[]";
+  text ||= "[]";
   let picks;
   try {
     picks = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
