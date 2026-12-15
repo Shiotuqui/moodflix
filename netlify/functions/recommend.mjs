@@ -53,7 +53,8 @@ Recommend exactly 6 real, well-known titles that fit. Reply with ONLY a JSON arr
   let ai;
   try {
     ai = await call(model);
-    if (ai.status === 404 && model !== "gemini-flash-latest") ai = await call("gemini-flash-latest");
+    // Missing, rate-limited or overloaded model → try the other Flash model once.
+    if ([404, 429, 500, 503].includes(ai.status) && model !== "gemini-flash-latest") ai = await call("gemini-flash-latest");
   } catch {
     return Response.json({ error: "The AI took too long to answer. Please try again." }, { status: 504 });
   }
